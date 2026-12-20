@@ -14,34 +14,34 @@ cask "platendoos-patcher" do
 
   depends_on macos: :ventura
 
-  app "platendoos patcher.app"
+  # The patcher is only needed to (re)build ~/Applications/platendoos.app, so
+  # it stays in the Caskroom instead of being moved into /Applications.
+  stage_only true
 
-  # After every install/upgrade, re-run the patcher headlessly so
-  # ~/Applications/platendoos.app is rebuilt with the new mods (keeping your
+  # After every install/upgrade, run the patcher headlessly so
+  # ~/Applications/platendoos.app is (re)built with the new mods (keeping your
   # mod settings). The patcher is only ad-hoc signed, so Gatekeeper would
   # refuse to run it (the README's "Open Anyway" step); the zip was just
   # checked against the SHA256 published with the release, so the quarantine
   # flag is cleared instead.
   postflight_steps do
     run "/usr/bin/xattr",
-        args:         ["-dr", "com.apple.quarantine", "{{appdir}}/platendoos patcher.app"],
+        args:         ["-dr", "com.apple.quarantine", "{{staged_path}}/platendoos patcher.app"],
         must_succeed: false
     run "/bin/bash",
-        args:           ["-c", <<~'SH', "repatch", "{{appdir}}/platendoos patcher.app"],
+        args:           ["-c", <<~SH, "repatch", "{{staged_path}}/platendoos patcher.app"],
           # Homebrew runs this in a sandbox with HOME pointing elsewhere; the
           # patcher installs into the real ~/Applications.
           HOME=$(eval echo "~$(/usr/bin/id -un)")
           export HOME
           dest="$HOME/Applications/platendoos.app"
-          if [[ ! -d $dest ]]; then
-            echo "==> platendoos isn't installed yet: open \"platendoos patcher\" and click Install."
-          elif /usr/bin/pgrep -f "$dest/Contents/MacOS/" >/dev/null; then
+          if /usr/bin/pgrep -f "$dest/Contents/MacOS/" >/dev/null; then
             echo "==> platendoos is open, so it was not updated (the patcher would have to quit it)."
             echo "    Close it, then run: brew reinstall --cask platendoos-patcher"
           else
-            echo "==> Updating ~/Applications/platendoos.app"
+            echo "==> Installing ~/Applications/platendoos.app"
             "$1/Contents/MacOS/platendoos patcher" --install ||
-              echo "==> The patcher couldn't update platendoos (see above). Open \"platendoos patcher\" to do it by hand."
+              echo "==> The patcher couldn't install platendoos (see above)."
           fi
         SH
         writable_paths: ["Applications", "Library/Application Support/rekordbox-mods", "Library/Logs"],
@@ -49,8 +49,6 @@ cask "platendoos-patcher" do
         print_stdout:   true,
         must_succeed:   false
   end
-
-  uninstall quit: "nl.platendoos.patcher"
 
   # `brew uninstall --zap` also removes platendoos itself, its settings and log.
   zap trash: [
@@ -60,8 +58,13 @@ cask "platendoos-patcher" do
   ]
 
   caveats <<~EOS
-    Each install/upgrade re-runs the patcher, so ~/Applications/platendoos.app
-    is updated too (skipped while platendoos is open).
+    Each install/upgrade runs the patcher, so ~/Applications/platendoos.app
+    is updated too (skipped while platendoos is open). After a rekordbox
+    update, run: brew reinstall --cask platendoos-patcher
+
+    The patcher itself isn't in /Applications. To open its window (portable
+    copy, uninstall), run:
+      open "$(brew --caskroom)/platendoos-patcher/#{version}/platendoos patcher.app"
 
     `brew uninstall` keeps platendoos itself; remove it with the patcher's
     Uninstall button, or `brew uninstall --zap --cask platendoos-patcher`.
