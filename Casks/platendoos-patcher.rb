@@ -27,11 +27,15 @@ cask "platendoos-patcher" do
         args:         ["-dr", "com.apple.quarantine", "{{appdir}}/platendoos patcher.app"],
         must_succeed: false
     run "/bin/bash",
-        args:         ["-c", <<~'SH', "repatch", "{{appdir}}/platendoos patcher.app"],
+        args:           ["-c", <<~'SH', "repatch", "{{appdir}}/platendoos patcher.app"],
+          # Homebrew runs this in a sandbox with HOME pointing elsewhere; the
+          # patcher installs into the real ~/Applications.
+          HOME=$(eval echo "~$(/usr/bin/id -un)")
+          export HOME
           dest="$HOME/Applications/platendoos.app"
           if [[ ! -d $dest ]]; then
             echo "==> platendoos isn't installed yet: open \"platendoos patcher\" and click Install."
-          elif pgrep -f "$dest/Contents/MacOS/" >/dev/null; then
+          elif /usr/bin/pgrep -f "$dest/Contents/MacOS/" >/dev/null; then
             echo "==> platendoos is open, so it was not updated (the patcher would have to quit it)."
             echo "    Close it, then run: brew reinstall --cask platendoos-patcher"
           else
@@ -40,8 +44,10 @@ cask "platendoos-patcher" do
               echo "==> The patcher couldn't update platendoos (see above). Open \"platendoos patcher\" to do it by hand."
           fi
         SH
-        print_stdout: true,
-        must_succeed: false
+        writable_paths: ["Applications", "Library/Application Support/rekordbox-mods", "Library/Logs"],
+        writable_base:  :home,
+        print_stdout:   true,
+        must_succeed:   false
   end
 
   uninstall quit: "nl.platendoos.patcher"
