@@ -1,6 +1,6 @@
 cask "platendoos-patcher" do
-  version "0.9.5"
-  sha256 "03ab64fd44889133dee146f32c64d45906286dba68185593ce405b713ac7ebd8"
+  version "0.9.8"
+  sha256 "3d6cd258a5324110140f6e28852e46438e33358a1e475fc2084aff21eab32b16"
 
   url "https://github.com/idiidk/platendoos/releases/download/v#{version}/platendoos-patcher-mac-#{version}.zip"
   name "platendoos patcher"
